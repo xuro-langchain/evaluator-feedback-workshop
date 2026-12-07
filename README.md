@@ -22,9 +22,11 @@ Each section has four parts: the bug, why it happens, a few traces that show it,
 
 You need Python 3.10 or later, a LangSmith workspace where you can create evaluators, and an Anthropic API key.
 
-1. Install the packages.
+1. Clone [this repository](https://github.com/xuro-langchain/evaluator-feedback-workshop) and install the packages.
 
    ```bash
+   git clone https://github.com/xuro-langchain/evaluator-feedback-workshop.git
+   cd evaluator-feedback-workshop
    pip install -r requirements.txt
    ```
 
