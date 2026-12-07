@@ -2,17 +2,21 @@
 
 Run it in this folder, with the name of a tracing project:
 
-    python check_feedback.py banking-rag-assistant-staging
+    python check_feedback.py workshops-staging
     python check_feedback.py "<your project>" --days 14
 
 For each feedback key it prints how many rows there are, which evaluators wrote them, and what to look at.
 The notebook explains each line and how to fix it.
 """
 import argparse
+import pathlib
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
+from dotenv import load_dotenv
 from langsmith import Client
+
+load_dotenv(pathlib.Path(__file__).parent / ".env")
 
 REMOVED = "an evaluator that was removed"
 MOST_ROWS = 5000   # The newest rows are enough to see how each key is written.

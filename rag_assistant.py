@@ -11,15 +11,21 @@ The replies are written in advance and no model runs, so the evaluators find the
 All data is synthetic.
 """
 import json
+import pathlib
 import time
 import urllib.request
 import uuid
 from datetime import datetime, timedelta, timezone
 
+from dotenv import load_dotenv
 from langsmith import Client
 from langsmith.run_trees import RunTree
 
-AGENT_ID = "banking-rag-assistant"
+load_dotenv(pathlib.Path(__file__).parent / ".env")   # The keys, before any client is made.
+
+AGENT_ID = "workshops"                # The LangSmith agent that the workshop's traces and evaluators go under.
+AGENT_NAME = "Workshops"
+SERVICE = "banking-rag-assistant"     # The demo app's name in its OpenTelemetry spans.
 PROJECT = f"{AGENT_ID}-staging"
 CHAT = "POST /v1/chat"                # The root run of a conversation.
 SEARCH = "retrieval banking_knowledge"   # The step that searches the knowledge base.
@@ -184,8 +190,8 @@ def thumb_vote_span(given: dict, otel_trace_id: str) -> dict:
     now = int(datetime.now(timezone.utc).timestamp() * 1e9)
     span = {"traceId": uuid.uuid4().hex, "spanId": uuid.uuid4().hex[:16], "name": THUMB_VOTE_TRACE, "kind": 1,
             "startTimeUnixNano": str(now), "endTimeUnixNano": str(now), "attributes": attributes}
-    resource = {"attributes": [{"key": "service.name", "value": {"stringValue": AGENT_ID}}]}
-    return {"resourceSpans": [{"resource": resource, "scopeSpans": [{"scope": {"name": AGENT_ID}, "spans": [span]}]}]}
+    resource = {"attributes": [{"key": "service.name", "value": {"stringValue": SERVICE}}]}
+    return {"resourceSpans": [{"resource": resource, "scopeSpans": [{"scope": {"name": SERVICE}, "spans": [span]}]}]}
 
 
 def export_thumb_vote(endpoint: str, given: dict, otel_trace_id: str) -> None:

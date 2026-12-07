@@ -8,8 +8,8 @@ Run it in this folder:
     python setup.py --remove     Remove the evaluators and the model configuration
     python setup.py --check      Say whether the workshop is ready to start. Changes nothing
 
-It makes one agent, `banking-rag-assistant`, seven evaluators on its Staging environment whose names start with
-`demo/`, and one model configuration, `banking-rag-judge`. It changes nothing else in the workspace.
+It makes one agent, Workshops, seven evaluators on its Staging environment whose names start with `demo/`, and one
+model configuration, `banking-rag-judge`. It changes nothing else in the workspace. The keys come from `.env`.
 """
 import argparse
 import os
@@ -178,9 +178,17 @@ def ensure_agent(client: Client) -> str:
     try:
         agent = client.agents.retrieve(rag_assistant.AGENT_ID)
     except Exception:
-        agent = client.agents.create(id=rag_assistant.AGENT_ID, name="Banking RAG Assistant", source_type="EXTERNAL", agent_type="CUSTOM")
-        print("Made the agent Banking RAG Assistant.")
+        agent = client.agents.create(id=rag_assistant.AGENT_ID, name=rag_assistant.AGENT_NAME, source_type="EXTERNAL", agent_type="CUSTOM")
+        print(f"Made the agent {rag_assistant.AGENT_NAME}.")
     return str(next(e for e in agent.environments if e.environment == "STAGING").tracer_session_id)
+
+
+def ensure_secret(client: Client) -> None:
+    """With a plain Anthropic key, the judges and the RCA scorer read the key from a workspace secret. Stop if it is missing."""
+    name = os.environ.get("JUDGE_KEY_SECRET", "ANTHROPIC_API_KEY")
+    if uses_gateway() or any(s.get("key") == name for s in call(client, "GET", "/api/v1/workspaces/current/secrets").json()):
+        return
+    raise SystemExit(f"FIX  The workspace has no secret named {name}. Add it under Settings > Workspace > Secrets, then run this again.")
 
 
 def ensure_model_configuration(client: Client) -> None:
@@ -306,6 +314,7 @@ def main() -> None:
     client = Client()
     if args.check:
         return check(client)
+    ensure_secret(client)
     project_id = ensure_agent(client)
     if args.remove or args.reset or args.finished:
         remove(client, project_id, model_configuration=args.remove)
