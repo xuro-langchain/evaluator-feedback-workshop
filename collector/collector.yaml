@@ -1,0 +1,42 @@
+# An OpenTelemetry collector that sits between the app and LangSmith.
+# Evaluation spans (a user's thumbs-up or thumbs-down) go to the feedback translator, which saves them as feedback.
+# Every other span goes to LangSmith as a trace, as before.
+# This needs the contrib build of the collector, which has the routing connector.
+
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+
+connectors:
+  routing:
+    default_pipelines: [traces/langsmith]
+    table:
+      - context: span
+        condition: span.name == "gen_ai.evaluation.result"
+        pipelines: [traces/feedback]
+
+exporters:
+  otlphttp/langsmith:
+    endpoint: https://api.smith.langchain.com/otel
+    headers:
+      x-api-key: ${env:LANGSMITH_API_KEY}
+      Langsmith-Project: ${env:LANGSMITH_PROJECT}
+      X-Tenant-Id: ${env:LANGSMITH_WORKSPACE_ID}   # Needed when the API key can reach more than one workspace.
+  otlphttp/feedback:
+    endpoint: ${env:FEEDBACK_TRANSLATOR_URL}   # For example http://feedback-translator:4319
+    encoding: json
+    compression: none
+
+service:
+  pipelines:
+    traces/in:
+      receivers: [otlp]
+      exporters: [routing]
+    traces/langsmith:
+      receivers: [routing]
+      exporters: [otlphttp/langsmith]
+    traces/feedback:
+      receivers: [routing]
+      exporters: [otlphttp/feedback]

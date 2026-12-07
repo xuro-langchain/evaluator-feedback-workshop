@@ -1,0 +1,11 @@
+.env
+.env.*
+*.pem
+*.key
+*.crt
+credentials.json
+__pycache__/
+.ipynb_checkpoints/
+.venv/
+.DS_Store
+_run*.ipynb
